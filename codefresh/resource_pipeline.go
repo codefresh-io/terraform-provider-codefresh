@@ -166,7 +166,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 							},
 						},
 						"encrypted_variables": {
-							Description: "Pipeline level encrypted variables. Please note that drift will not be detected for encrypted variables",
+							Description: "Pipeline level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 							Type:        schema.TypeMap,
 							Optional:    true,
 							Elem: &schema.Schema{
@@ -360,7 +360,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 										},
 									},
 									"encrypted_variables": {
-										Description: "Trigger level encrypted variables. Please note that drift will not be detected for encrypted variables",
+										Description: "Trigger level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 										Type:        schema.TypeMap,
 										Optional:    true,
 										Elem: &schema.Schema{
@@ -500,7 +500,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 										},
 									},
 									"encrypted_variables": {
-										Description: "Trigger level encrypted variables. Please note that drift will not be detected for encrypted variables",
+										Description: "Trigger level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 										Type:        schema.TypeMap,
 										Optional:    true,
 										Elem: &schema.Schema{
@@ -812,7 +812,7 @@ func mapPipelineToResource(pipeline cfclient.Pipeline, d *schema.ResourceData) e
 
 	flattenedSpec := flattenSpec(pipeline.Spec)
 
-	// Set encrypted variables from resource data, as otherwise they cause constant diff as the value is always returned as *****
+	// Set encrypted variables that the API returned masked from resource data, as otherwise they cause constant diff
 	encryptedVariables, ok := flattenedSpec[0]["encrypted_variables"].(map[string]string)
 
 	if ok {
@@ -1403,13 +1403,21 @@ func convertOnCreateBranchAttributeToPipelineFormat(src string) string {
 	})
 }
 
+// encryptedValueMask is the value the API returns for encrypted variables it does not decrypt
+const encryptedValueMask = "*****"
+
 func setEncryptedVariablesValuesFromResource(d *schema.ResourceData, flattenedVariables map[string]string, schemaPath string) error {
 
-	// The API returns encrypted values masked (*****). Use the value from resource data to avoid a constant diff,
-	// but keep the masked value when resource data has none (e.g. after import or a key added outside Terraform).
-	// Writing "" there hides the drift from plan, and sending "" on update overwrites the secret,
-	// while the masked value tells the API to keep the existing secret.
-	for k := range flattenedVariables {
+	for k, apiValue := range flattenedVariables {
+		// The API decrypted the value: keep it, so changes made outside Terraform show up as drift
+		if apiValue != encryptedValueMask {
+			continue
+		}
+
+		// The token is not allowed to decrypt, so the API returns the value masked. Use the value from resource data
+		// to avoid a constant diff, but keep the masked value when resource data has none (e.g. after import or a key
+		// added outside Terraform). Writing "" there hides the drift from plan, and sending "" on update overwrites
+		// the secret, while the masked value tells the API to keep the existing secret.
 		if v, ok := d.Get(fmt.Sprintf("%s.%s", schemaPath, k)).(string); ok && v != "" {
 			flattenedVariables[k] = v
 		}

@@ -7,10 +7,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-const maskedValue = "*****"
-
-func encryptedVar(key string) cfclient.Variable {
-	return cfclient.Variable{Key: key, Value: maskedValue, Encrypted: true}
+func encryptedVar(key, value string) cfclient.Variable {
+	return cfclient.Variable{Key: key, Value: value, Encrypted: true}
 }
 
 func findVariable(t *testing.T, vars []cfclient.Variable, key string) cfclient.Variable {
@@ -29,9 +27,14 @@ func TestMapPipelineToResourceEncryptedVariables(t *testing.T) {
 	pipeline := cfclient.Pipeline{
 		Metadata: cfclient.Metadata{Name: "project/pipeline"},
 		Spec: cfclient.Spec{
-			Variables:    []cfclient.Variable{encryptedVar("IMPORTED"), encryptedVar("MANAGED"), encryptedVar("BLANK")},
-			Triggers:     []cfclient.Trigger{{Name: "trigger", Type: "git", Variables: []cfclient.Variable{encryptedVar("TRIGGER_SECRET")}}},
-			CronTriggers: []cfclient.CronTrigger{{Name: "cron", Type: "cron", Variables: []cfclient.Variable{encryptedVar("CRON_SECRET")}}},
+			Variables: []cfclient.Variable{
+				encryptedVar("IMPORTED", encryptedValueMask),
+				encryptedVar("MANAGED", encryptedValueMask),
+				encryptedVar("BLANK", encryptedValueMask),
+				encryptedVar("DECRYPTED", "changed-in-ui"),
+			},
+			Triggers:     []cfclient.Trigger{{Name: "trigger", Type: "git", Variables: []cfclient.Variable{encryptedVar("TRIGGER_SECRET", encryptedValueMask)}}},
+			CronTriggers: []cfclient.CronTrigger{{Name: "cron", Type: "cron", Variables: []cfclient.Variable{encryptedVar("CRON_SECRET", "decrypted")}}},
 		},
 	}
 
@@ -40,7 +43,7 @@ func TestMapPipelineToResourceEncryptedVariables(t *testing.T) {
 	d := schema.TestResourceDataRaw(t, resourcePipeline().Schema, map[string]interface{}{
 		"name": "project/pipeline",
 		"spec": []interface{}{map[string]interface{}{
-			"encrypted_variables": map[string]interface{}{"MANAGED": "secret", "BLANK": ""},
+			"encrypted_variables": map[string]interface{}{"MANAGED": "secret", "BLANK": "", "DECRYPTED": "secret"},
 		}},
 	})
 
@@ -49,11 +52,12 @@ func TestMapPipelineToResourceEncryptedVariables(t *testing.T) {
 	}
 
 	expected := map[string]string{
-		"spec.0.encrypted_variables.IMPORTED":                   maskedValue,
+		"spec.0.encrypted_variables.IMPORTED":                   encryptedValueMask,
 		"spec.0.encrypted_variables.MANAGED":                    "secret",
-		"spec.0.encrypted_variables.BLANK":                      maskedValue,
-		"spec.0.trigger.0.encrypted_variables.TRIGGER_SECRET":   maskedValue,
-		"spec.0.cron_trigger.0.encrypted_variables.CRON_SECRET": maskedValue,
+		"spec.0.encrypted_variables.BLANK":                      encryptedValueMask,
+		"spec.0.encrypted_variables.DECRYPTED":                  "changed-in-ui",
+		"spec.0.trigger.0.encrypted_variables.TRIGGER_SECRET":   encryptedValueMask,
+		"spec.0.cron_trigger.0.encrypted_variables.CRON_SECRET": "decrypted",
 	}
 	for path, want := range expected {
 		if got := d.Get(path).(string); got != want {
@@ -66,7 +70,7 @@ func TestMapPipelineToResourceEncryptedVariables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v := findVariable(t, updated.Spec.Variables, "IMPORTED"); v.Value != maskedValue || !v.Encrypted {
+	if v := findVariable(t, updated.Spec.Variables, "IMPORTED"); v.Value != encryptedValueMask || !v.Encrypted {
 		t.Errorf("IMPORTED sent as %+v, want masked encrypted value", v)
 	}
 }
@@ -74,26 +78,31 @@ func TestMapPipelineToResourceEncryptedVariables(t *testing.T) {
 func TestMapProjectToResourceEncryptedVariables(t *testing.T) {
 	project := &cfclient.Project{
 		ProjectName: "project",
-		Variables:   []cfclient.Variable{encryptedVar("IMPORTED"), encryptedVar("MANAGED"), encryptedVar("BLANK")},
+		Variables: []cfclient.Variable{
+			encryptedVar("IMPORTED", encryptedValueMask),
+			encryptedVar("MANAGED", encryptedValueMask),
+			encryptedVar("BLANK", encryptedValueMask),
+			encryptedVar("DECRYPTED", "changed-in-ui"),
+		},
 	}
 
 	d := schema.TestResourceDataRaw(t, resourceProject().Schema, map[string]interface{}{
 		"name":                "project",
-		"encrypted_variables": map[string]interface{}{"MANAGED": "secret", "BLANK": ""},
+		"encrypted_variables": map[string]interface{}{"MANAGED": "secret", "BLANK": "", "DECRYPTED": "secret"},
 	})
 
 	if err := mapProjectToResource(project, d); err != nil {
 		t.Fatal(err)
 	}
 
-	expected := map[string]string{"IMPORTED": maskedValue, "MANAGED": "secret", "BLANK": maskedValue}
+	expected := map[string]string{"IMPORTED": encryptedValueMask, "MANAGED": "secret", "BLANK": encryptedValueMask, "DECRYPTED": "changed-in-ui"}
 	for k, want := range expected {
 		if got := d.Get("encrypted_variables." + k).(string); got != want {
 			t.Errorf("%s: got %q, want %q", k, got, want)
 		}
 	}
 
-	if v := findVariable(t, mapResourceToProject(d).Variables, "IMPORTED"); v.Value != maskedValue || !v.Encrypted {
+	if v := findVariable(t, mapResourceToProject(d).Variables, "IMPORTED"); v.Value != encryptedValueMask || !v.Encrypted {
 		t.Errorf("IMPORTED sent as %+v, want masked encrypted value", v)
 	}
 }

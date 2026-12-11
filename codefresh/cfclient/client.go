@@ -158,6 +158,18 @@ func (client *Client) isFeatureFlagEnabled(flagName string) (bool, error) {
 	return false, nil
 }
 
+// decryptVariablesQuery returns the query string asking the API to decrypt pipeline and project variables,
+// unless decryption is forbidden on the account. Tokens that are not allowed to decrypt still get masked values.
+func (client *Client) decryptVariablesQuery() string {
+	forbidDecrypt, err := client.isFeatureFlagEnabled("forbidDecrypt")
+
+	if err == nil && forbidDecrypt {
+		return ""
+	}
+
+	return "?decryptVariables=true"
+}
+
 // ToQS add extra parameters to path
 func ToQS(qs map[string]string) string {
 	var arr = []string{}

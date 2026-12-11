@@ -51,7 +51,7 @@ func (client *Client) GetProjectByName(name string) (*Project, error) {
 
 // GetProjectByID get project object by id
 func (client *Client) GetProjectByID(id string) (*Project, error) {
-	fullPath := fmt.Sprintf("/projects/%s", id)
+	fullPath := fmt.Sprintf("/projects/%s", id) + client.decryptVariablesQuery()
 	opts := RequestOptions{
 		Path:   fullPath,
 		Method: "GET",
