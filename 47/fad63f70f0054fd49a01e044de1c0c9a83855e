@@ -1,0 +1,36 @@
+codefresh/resource_pipeline.go
+  s_80b8eb464d05c6::t_86da632bb4b9de 1411-1420
+  s_80b8eb464d05c6::t_132e87c5124dd8 815
+  s_80b8eb464d05c6::t_1dd08127e36943 1406-1408
+  s_80b8eb464d05c6::t_584fc1076a7112 169,363,503
+codefresh/cfclient/pipeline.go
+  s_80b8eb464d05c6::t_584fc1076a7112 211
+docs/resources/project.md
+  s_80b8eb464d05c6::t_e1f348b4f96952 44
+codefresh/cfclient/project.go
+  s_80b8eb464d05c6::t_584fc1076a7112 54
+docs/resources/pipeline.md
+  s_80b8eb464d05c6::t_e1f348b4f96952 134,162,301
+codefresh/resource_project.go
+  s_80b8eb464d05c6::t_584fc1076a7112 50
+codefresh/resource_encrypted_variables_test.go
+  s_80b8eb464d05c6::t_cca8873595188e 10-11,30-37,46,55,57-60,73,81-86,91,98,105
+codefresh/cfclient/client.go
+  s_80b8eb464d05c6::t_584fc1076a7112 161-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "47fad63f70f0054fd49a01e044de1c0c9a83855e",
+  "prompts": {},
+  "sessions": {
+    "s_80b8eb464d05c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0dd16e0-348b-4bf0-9192-ee1fc5382891",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Bohdan Pysarenko <bohdan.pisarenko@octopus.com>"
+    }
+  }
+}
