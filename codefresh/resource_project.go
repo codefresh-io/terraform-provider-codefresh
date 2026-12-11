@@ -1,7 +1,6 @@
 package codefresh
 
 import (
-	"fmt"
 	"log"
 	"time"
 
@@ -48,7 +47,7 @@ You are free to use projects as you see fit. For example, you could create a pro
 				},
 			},
 			"encrypted_variables": {
-				Description: "Project level encrypted variables. Please note that drift will not be detected for encrypted variables",
+				Description: "Project level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 				Type:        schema.TypeMap,
 				Optional:    true,
 				Elem: &schema.Schema{
@@ -150,12 +149,9 @@ func mapProjectToResource(project *cfclient.Project, d *schema.ResourceData) err
 		return err
 	}
 
-	// Set encrypted vars from resource data to avoid constant diff
-	if len(encryptedVars) > 0 {
-		// Iterate over variables and set the value from resource data
-		for k := range encryptedVars {
-			encryptedVars[k] = d.Get(fmt.Sprintf("encrypted_variables.%s", k)).(string)
-		}
+	err = setEncryptedVariablesValuesFromResource(d, encryptedVars, "encrypted_variables")
+	if err != nil {
+		return err
 	}
 
 	err = d.Set("encrypted_variables", encryptedVars)
