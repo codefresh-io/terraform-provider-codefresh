@@ -1,7 +1,6 @@
 package codefresh
 
 import (
-	"fmt"
 	"log"
 	"time"
 
@@ -151,11 +150,9 @@ func mapProjectToResource(project *cfclient.Project, d *schema.ResourceData) err
 	}
 
 	// Set encrypted vars from resource data to avoid constant diff
-	if len(encryptedVars) > 0 {
-		// Iterate over variables and set the value from resource data
-		for k := range encryptedVars {
-			encryptedVars[k] = d.Get(fmt.Sprintf("encrypted_variables.%s", k)).(string)
-		}
+	err = setEncryptedVariablesValuesFromResource(d, encryptedVars, "encrypted_variables")
+	if err != nil {
+		return err
 	}
 
 	err = d.Set("encrypted_variables", encryptedVars)

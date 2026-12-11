@@ -1405,10 +1405,13 @@ func convertOnCreateBranchAttributeToPipelineFormat(src string) string {
 
 func setEncryptedVariablesValuesFromResource(d *schema.ResourceData, flattenedVariables map[string]string, schemaPath string) error {
 
-	if len(flattenedVariables) > 0 {
-		// Iterate over variables and set the value from resource data
-		for k := range flattenedVariables {
-			flattenedVariables[k] = d.Get(fmt.Sprintf("%s.%s", schemaPath, k)).(string)
+	// The API returns encrypted values masked (*****). Use the value from resource data to avoid a constant diff,
+	// but keep the masked value when resource data has none (e.g. after import or a key added outside Terraform).
+	// Writing "" there hides the drift from plan, and sending "" on update overwrites the secret,
+	// while the masked value tells the API to keep the existing secret.
+	for k := range flattenedVariables {
+		if v, ok := d.Get(fmt.Sprintf("%s.%s", schemaPath, k)).(string); ok && v != "" {
+			flattenedVariables[k] = v
 		}
 	}
 
