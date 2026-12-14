@@ -106,3 +106,20 @@ func TestMapProjectToResourceEncryptedVariables(t *testing.T) {
 		t.Errorf("IMPORTED sent as %+v, want masked encrypted value", v)
 	}
 }
+
+// Sensitive must be set on the map attribute itself: the SDK ignores it on map elements,
+// which would print decrypted values in plan output
+func TestEncryptedVariablesAreSensitive(t *testing.T) {
+	spec := resourcePipeline().Schema["spec"].Elem.(*schema.Resource).Schema
+	attrs := map[string]*schema.Schema{
+		"project":               resourceProject().Schema["encrypted_variables"],
+		"pipeline":              spec["encrypted_variables"],
+		"pipeline trigger":      spec["trigger"].Elem.(*schema.Resource).Schema["encrypted_variables"],
+		"pipeline cron trigger": spec["cron_trigger"].Elem.(*schema.Resource).Schema["encrypted_variables"],
+	}
+	for name, attr := range attrs {
+		if !attr.Sensitive {
+			t.Errorf("%s encrypted_variables is not sensitive", name)
+		}
+	}
+}

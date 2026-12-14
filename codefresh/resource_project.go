@@ -49,6 +49,7 @@ You are free to use projects as you see fit. For example, you could create a pro
 			"encrypted_variables": {
 				Description: "Project level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 				Type:        schema.TypeMap,
+				Sensitive:   true,
 				Optional:    true,
 				Elem: &schema.Schema{
 					Type:      schema.TypeString,

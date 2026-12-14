@@ -168,6 +168,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 						"encrypted_variables": {
 							Description: "Pipeline level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 							Type:        schema.TypeMap,
+							Sensitive:   true,
 							Optional:    true,
 							Elem: &schema.Schema{
 								Type:      schema.TypeString,
@@ -362,6 +363,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 									"encrypted_variables": {
 										Description: "Trigger level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 										Type:        schema.TypeMap,
+										Sensitive:   true,
 										Optional:    true,
 										Elem: &schema.Schema{
 											Type:      schema.TypeString,
@@ -502,6 +504,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 									"encrypted_variables": {
 										Description: "Trigger level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables",
 										Type:        schema.TypeMap,
+										Sensitive:   true,
 										Optional:    true,
 										Elem: &schema.Schema{
 											Type:      schema.TypeString,
