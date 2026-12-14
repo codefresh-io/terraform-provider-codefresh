@@ -208,7 +208,7 @@ func (pipeline *Pipeline) GetID() string {
 }
 
 func (client *Client) GetPipeline(name string) (*Pipeline, error) {
-	fullPath := fmt.Sprintf("/pipelines/%s", strings.Replace(name, "/", "%2F", 1))
+	fullPath := fmt.Sprintf("/pipelines/%s", strings.Replace(name, "/", "%2F", 1)) + client.decryptVariablesQuery()
 	opts := RequestOptions{
 		Path:   fullPath,
 		Method: "GET",
