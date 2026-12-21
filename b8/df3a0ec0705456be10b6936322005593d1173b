@@ -1,0 +1,32 @@
+codefresh/resource_pipeline_test.go
+  s_21fc36df2effaa::t_85da056d2c2fe5 1558-1686
+docs/resources/pipeline.md
+  s_21fc36df2effaa::t_c1edef13f694e6 142,166,366
+  s_21fc36df2effaa::t_886ba10f5b5fd7 182-208,259-283,382-406
+  s_21fc36df2effaa::t_8e01be73fac91e 284-285,407-408
+codefresh/resource_pipeline.go
+  s_21fc36df2effaa::t_4f405aeb52d57b 919-922,1065-1067,1091-1093,1189-1190,1250,1290
+  s_21fc36df2effaa::t_c1edef13f694e6 355,497,628
+codefresh/cfclient/pipeline.go
+  s_21fc36df2effaa::t_7e957c1de7817d 62,76,95-106,146
+codefresh/resource_pipeline_resources.go
+  s_21fc36df2effaa::t_d7b70e02a27d88 1-133
+codefresh/resource_pipeline_resources_test.go
+  s_21fc36df2effaa::t_0c0e7179643722 1-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b8df3a0ec0705456be10b6936322005593d1173b",
+  "prompts": {},
+  "sessions": {
+    "s_21fc36df2effaa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f38049d-2cf9-40aa-bdbc-53f69dc7972d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vadim Kharin <vadim.kharin@codefresh.io>"
+    }
+  }
+}
