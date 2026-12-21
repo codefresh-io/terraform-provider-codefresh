@@ -59,6 +59,7 @@ type Trigger struct {
 	Context                      string              `json:"context,omitempty"`
 	Contexts                     []string            `json:"contexts,omitempty"`
 	RuntimeEnvironment           *RuntimeEnvironment `json:"runtimeEnvironment,omitempty"`
+	Resources                    *Resources          `json:"resources,omitempty"`
 	Variables                    []Variable          `json:"variables,omitempty"`
 }
 
@@ -72,6 +73,7 @@ type CronTrigger struct {
 	Disabled           bool                `json:"disabled,omitempty"`
 	Options            *TriggerOptions     `json:"options,omitempty"`
 	RuntimeEnvironment *RuntimeEnvironment `json:"runtimeEnvironment,omitempty"`
+	Resources          *Resources          `json:"resources,omitempty"`
 	Variables          []Variable          `json:"variables,omitempty"`
 }
 
@@ -88,6 +90,18 @@ type RuntimeEnvironment struct {
 	CPU                      string `json:"cpu,omitempty"`
 	DindStorage              string `json:"dindStorage,omitempty"`
 	RequiredAvailableStorage string `json:"requiredAvailableStorage,omitempty"`
+}
+
+// CPUMemory describes CPU and memory quantities in Kubernetes format (e.g. "500m", "1Gi").
+type CPUMemory struct {
+	CPU    string `json:"cpu,omitempty"`
+	Memory string `json:"memory,omitempty"`
+}
+
+// Resources describes the resource requests and limits for pipeline builds.
+type Resources struct {
+	Requests *CPUMemory `json:"requests,omitempty"`
+	Limits   *CPUMemory `json:"limits,omitempty"`
 }
 
 type ExternalResource struct {
@@ -129,6 +143,7 @@ type Spec struct {
 	Mode                         string                   `json:"mode,omitempty"`
 	FailFast                     *bool                    `json:"fail_fast,omitempty"`
 	RuntimeEnvironment           RuntimeEnvironment       `json:"runtimeEnvironment,omitempty"`
+	Resources                    *Resources               `json:"resources,omitempty"`
 	TerminationPolicy            []map[string]interface{} `json:"terminationPolicy,omitempty"`
 	PackId                       string                   `json:"packId,omitempty"`
 	RequiredAvailableStorage     string                   `json:"requiredAvailableStorage,omitempty"`

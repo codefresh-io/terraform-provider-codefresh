@@ -352,6 +352,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 											},
 										},
 									},
+									"resources": pipelineResourcesSchema("The CPU and memory requests and limits for builds started by the trigger. Cannot be combined with `runtime_environment.cpu`/`runtime_environment.memory` on this trigger or on the pipeline spec."),
 									"variables": {
 										Description: "Trigger variables.",
 										Type:        schema.TypeMap,
@@ -493,6 +494,7 @@ Or: <code>original_yaml_string = file("/path/to/my/codefresh.yml")</code>
 											},
 										},
 									},
+									"resources": pipelineResourcesSchema("The CPU and memory requests and limits for builds started by the trigger. Cannot be combined with `runtime_environment.cpu`/`runtime_environment.memory` on this trigger or on the pipeline spec."),
 									"variables": {
 										Description: "Trigger variables.",
 										Type:        schema.TypeMap,
@@ -623,6 +625,7 @@ The following table presents how to configure this block based on the options av
 								},
 							},
 						},
+						"resources": pipelineResourcesSchema("The CPU and memory requests and limits for the pipeline builds. Replaces the legacy `runtime_environment.cpu`/`runtime_environment.memory` settings: the two formats cannot be combined within the pipeline spec or any of its triggers."),
 						"options": {
 							Description: "The options for the pipeline.",
 							Type:        schema.TypeList,
@@ -913,6 +916,10 @@ func flattenSpec(spec cfclient.Spec) []map[string]interface{} {
 		m["runtime_environment"] = flattenSpecRuntimeEnvironment(spec.RuntimeEnvironment)
 	}
 
+	if resources := flattenPipelineResources(spec.Resources); resources != nil {
+		m["resources"] = resources
+	}
+
 	if len(spec.ExternalResources) > 0 {
 		m["external_resource"] = flattenExternalResources(spec.ExternalResources)
 	}
@@ -1055,6 +1062,9 @@ func flattenTriggers(triggers []cfclient.Trigger) []map[string]interface{} {
 		if trigger.RuntimeEnvironment != nil {
 			m["runtime_environment"] = flattenSpecRuntimeEnvironment(*trigger.RuntimeEnvironment)
 		}
+		if resources := flattenPipelineResources(trigger.Resources); resources != nil {
+			m["resources"] = resources
+		}
 		res[i] = m
 	}
 	return res
@@ -1077,6 +1087,9 @@ func flattenCronTriggers(cronTriggers []cfclient.CronTrigger) []map[string]inter
 		}
 		if trigger.RuntimeEnvironment != nil {
 			m["runtime_environment"] = flattenSpecRuntimeEnvironment(*trigger.RuntimeEnvironment)
+		}
+		if resources := flattenPipelineResources(trigger.Resources); resources != nil {
+			m["resources"] = resources
 		}
 		res[i] = m
 	}
@@ -1173,6 +1186,8 @@ func mapResourceToPipeline(d *schema.ResourceData) (*cfclient.Pipeline, error) {
 		}
 	}
 
+	pipeline.Spec.Resources = expandPipelineResources(d.Get("spec.0.resources"))
+
 	if contexts, ok := d.GetOk("spec.0.contexts"); ok {
 		pipeline.Spec.Contexts = contexts.([]interface{})
 	}
@@ -1232,6 +1247,7 @@ func mapResourceToPipeline(d *schema.ResourceData) (*cfclient.Pipeline, error) {
 				}
 				codefreshTrigger.RuntimeEnvironment = &triggerRuntime
 			}
+			codefreshTrigger.Resources = expandPipelineResources(d.Get(fmt.Sprintf("spec.0.trigger.%v.resources", idx)))
 			pipeline.Spec.Triggers = append(pipeline.Spec.Triggers, codefreshTrigger)
 		}
 	}
@@ -1271,6 +1287,7 @@ func mapResourceToPipeline(d *schema.ResourceData) (*cfclient.Pipeline, error) {
 				}
 				codefreshCronTrigger.RuntimeEnvironment = &triggerRuntime
 			}
+			codefreshCronTrigger.Resources = expandPipelineResources(d.Get(fmt.Sprintf("spec.0.cron_trigger.%v.resources", idx)))
 			pipeline.Spec.CronTriggers = append(pipeline.Spec.CronTriggers, codefreshCronTrigger)
 		}
 	}
