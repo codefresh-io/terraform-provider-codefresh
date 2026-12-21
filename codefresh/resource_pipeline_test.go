@@ -1555,3 +1555,132 @@ resource "codefresh_pipeline" "test" {
 		extResource1Context, extResource1Repo, extResource1Revision, extResourse1SourcePath, extResource1DestPath,
 		extResource2Context, extResource2Repo, extResource2Revision, extResourse2SourcePath, extResource2DestPath)
 }
+
+func TestAccCodefreshPipeline_Resources(t *testing.T) {
+	name := pipelineNamePrefix + acctest.RandString(10)
+	resourceName := "codefresh_pipeline.test"
+	var pipeline cfclient.Pipeline
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { testAccPreCheck(t) },
+		Providers:    testAccProviders,
+		CheckDestroy: testAccCheckCodefreshPipelineDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCodefreshPipelineResources(name, "500m", "512Mi", "2", "4Gi", "1", "8Gi", "250m", "1Gi"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckCodefreshPipelineExists(resourceName, &pipeline),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.requests.0.cpu", "500m"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.requests.0.memory", "512Mi"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.limits.0.cpu", "2"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.limits.0.memory", "4Gi"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.trigger.0.resources.0.limits.0.cpu", "1"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.trigger.0.resources.0.limits.0.memory", "8Gi"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.trigger.0.resources.0.requests.#", "0"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.cron_trigger.0.resources.0.requests.0.cpu", "250m"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.cron_trigger.0.resources.0.requests.0.memory", "1Gi"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.cron_trigger.0.resources.0.limits.#", "0"),
+				),
+			},
+			{
+				ResourceName:      resourceName,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccCodefreshPipelineResources(name, "1", "1Gi", "4", "16Gi", "2.5", "10Gi", "100m", "256Mi"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckCodefreshPipelineExists(resourceName, &pipeline),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.requests.0.cpu", "1"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.requests.0.memory", "1Gi"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.limits.0.cpu", "4"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.0.limits.0.memory", "16Gi"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.trigger.0.resources.0.limits.0.cpu", "2.5"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.trigger.0.resources.0.limits.0.memory", "10Gi"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.cron_trigger.0.resources.0.requests.0.cpu", "100m"),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.cron_trigger.0.resources.0.requests.0.memory", "256Mi"),
+				),
+			},
+			{
+				Config: testAccCodefreshPipelineBasicConfig(name, "codefresh-contrib/react-sample-app", "./codefresh.yml", "master", "git"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckCodefreshPipelineExists(resourceName, &pipeline),
+					resource.TestCheckResourceAttr(resourceName, "spec.0.resources.#", "0"),
+				),
+			},
+			{
+				Config:      testAccCodefreshPipelineResources(name, "1Gi", "1Gi", "2", "4Gi", "1", "8Gi", "250m", "1Gi"),
+				ExpectError: regexp.MustCompile("Invalid CPU quantity"),
+			},
+			{
+				Config:      testAccCodefreshPipelineResources(name, "1", "1G", "2", "4Gi", "1", "8Gi", "250m", "1Gi"),
+				ExpectError: regexp.MustCompile("Invalid memory quantity"),
+			},
+		},
+	})
+}
+
+func testAccCodefreshPipelineResources(rName, requestsCPU, requestsMemory, limitsCPU, limitsMemory, triggerLimitsCPU, triggerLimitsMemory, cronRequestsCPU, cronRequestsMemory string) string {
+	return fmt.Sprintf(`
+resource "codefresh_pipeline" "test" {
+
+  lifecycle {
+    ignore_changes = [
+      revision
+    ]
+  }
+
+  name = "%s"
+
+  spec {
+    spec_template {
+      repo     = "codefresh-contrib/react-sample-app"
+      path     = "./codefresh.yml"
+      revision = "master"
+      context  = "git"
+    }
+
+    resources {
+      requests {
+        cpu    = %q
+        memory = %q
+      }
+      limits {
+        cpu    = %q
+        memory = %q
+      }
+    }
+
+    trigger {
+      name     = "commits"
+      type     = "git"
+      provider = "github"
+      repo     = "codefresh-contrib/react-sample-app"
+      context  = "git"
+      events   = ["push.heads"]
+
+      resources {
+        limits {
+          cpu    = %q
+          memory = %q
+        }
+      }
+    }
+
+    cron_trigger {
+      name       = "nightly"
+      type       = "cron"
+      message    = "nightly"
+      expression = "0 0 * * *"
+
+      resources {
+        requests {
+          cpu    = %q
+          memory = %q
+        }
+      }
+    }
+  }
+}
+`, rName, requestsCPU, requestsMemory, limitsCPU, limitsMemory, triggerLimitsCPU, triggerLimitsMemory, cronRequestsCPU, cronRequestsMemory)
+}

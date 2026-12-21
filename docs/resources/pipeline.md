@@ -139,6 +139,7 @@ Optional:
 - `permit_restart_from_failed_steps_use_account_settings` (Boolean) Defines whether `permit_restart_from_failed_steps` should be set to “Use account settings” (default: `false`). If set, `permit_restart_from_failed_steps` will be ignored.
 - `priority` (Number) Helps to organize the order of builds execution in case of reaching the concurrency limit (default: `0`).
 - `required_available_storage` (String) Minimum disk space required for build filesystem ( unit Gi is required).
+- `resources` (Block List, Max: 1) The CPU and memory requests and limits for the pipeline builds. Replaces the legacy `runtime_environment.cpu`/`runtime_environment.memory` settings: the two formats cannot be combined within the pipeline spec or any of its triggers. (see [below for nested schema](#nestedblock--spec--resources))
 - `runtime_environment` (Block List) The runtime environment for the pipeline. (see [below for nested schema](#nestedblock--spec--runtime_environment))
 - `spec_template` (Block List) The pipeline's spec template. (see [below for nested schema](#nestedblock--spec--spec_template))
 - `termination_policy` (Block List, Max: 1) The termination policy for the pipeline. (see [below for nested schema](#nestedblock--spec--termination_policy))
@@ -162,6 +163,7 @@ Optional:
 - `encrypted_variables` (Map of String, Sensitive) Trigger level encrypted variables. Drift is detected only when the API token is allowed to decrypt variables
 - `git_trigger_id` (String) Related git-trigger id. Will by used to take all possible git information by branch.
 - `options` (Block List) The trigger's options. (see [below for nested schema](#nestedblock--spec--cron_trigger--options))
+- `resources` (Block List, Max: 1) The CPU and memory requests and limits for builds started by the trigger. Cannot be combined with `runtime_environment.cpu`/`runtime_environment.memory` on this trigger or on the pipeline spec. (see [below for nested schema](#nestedblock--spec--cron_trigger--resources))
 - `runtime_environment` (Block List) The runtime environment for the trigger. (see [below for nested schema](#nestedblock--spec--cron_trigger--runtime_environment))
 - `type` (String) The type of the trigger (default: `cron`; see notes above).
 - `variables` (Map of String) Trigger variables.
@@ -175,6 +177,33 @@ Optional:
 - `no_cache` (Boolean) If true, docker layer cache is disabled.
 - `no_cf_cache` (Boolean) If true, extra Codefresh caching is disabled.
 - `reset_volume` (Boolean) If true, all files on volume will be deleted before each execution.
+
+
+<a id="nestedblock--spec--cron_trigger--resources"></a>
+### Nested Schema for `spec.cron_trigger.resources`
+
+Optional:
+
+- `limits` (Block List, Max: 1) The maximum amount of CPU and memory the build is allowed to use. (see [below for nested schema](#nestedblock--spec--cron_trigger--resources--limits))
+- `requests` (Block List, Max: 1) The minimum amount of CPU and memory requested for the build. (see [below for nested schema](#nestedblock--spec--cron_trigger--resources--requests))
+
+<a id="nestedblock--spec--cron_trigger--resources--limits"></a>
+### Nested Schema for `spec.cron_trigger.resources.limits`
+
+Optional:
+
+- `cpu` (String) CPU quantity in Kubernetes format, e.g. `1`, `0.5` or `500m`.
+- `memory` (String) Memory quantity in Kubernetes format, e.g. `512Mi` or `2Gi` (one of the `Ki`, `Mi`, `Gi` units is required).
+
+
+<a id="nestedblock--spec--cron_trigger--resources--requests"></a>
+### Nested Schema for `spec.cron_trigger.resources.requests`
+
+Optional:
+
+- `cpu` (String) CPU quantity in Kubernetes format, e.g. `1`, `0.5` or `500m`.
+- `memory` (String) Memory quantity in Kubernetes format, e.g. `512Mi` or `2Gi` (one of the `Ki`, `Mi`, `Gi` units is required).
+
 
 
 <a id="nestedblock--spec--cron_trigger--runtime_environment"></a>
@@ -225,6 +254,33 @@ Optional:
 	* Default (attribute not specified): "Use Setting accounts"
 	* true: "Included in concurrency"
 	* false: "Not included in concurrency"
+
+
+<a id="nestedblock--spec--resources"></a>
+### Nested Schema for `spec.resources`
+
+Optional:
+
+- `limits` (Block List, Max: 1) The maximum amount of CPU and memory the build is allowed to use. (see [below for nested schema](#nestedblock--spec--resources--limits))
+- `requests` (Block List, Max: 1) The minimum amount of CPU and memory requested for the build. (see [below for nested schema](#nestedblock--spec--resources--requests))
+
+<a id="nestedblock--spec--resources--limits"></a>
+### Nested Schema for `spec.resources.limits`
+
+Optional:
+
+- `cpu` (String) CPU quantity in Kubernetes format, e.g. `1`, `0.5` or `500m`.
+- `memory` (String) Memory quantity in Kubernetes format, e.g. `512Mi` or `2Gi` (one of the `Ki`, `Mi`, `Gi` units is required).
+
+
+<a id="nestedblock--spec--resources--requests"></a>
+### Nested Schema for `spec.resources.requests`
+
+Optional:
+
+- `cpu` (String) CPU quantity in Kubernetes format, e.g. `1`, `0.5` or `500m`.
+- `memory` (String) Memory quantity in Kubernetes format, e.g. `512Mi` or `2Gi` (one of the `Ki`, `Mi`, `Gi` units is required).
+
 
 
 <a id="nestedblock--spec--runtime_environment"></a>
@@ -307,6 +363,7 @@ Optional:
 - `pull_request_allow_fork_events` (Boolean) If this trigger is also applicable to git forks.
 - `pull_request_target_branch_regex` (String) A regular expression and will only trigger for pull requests to branches that match this naming pattern.
 - `repo` (String) The repository name, (owner/repo)
+- `resources` (Block List, Max: 1) The CPU and memory requests and limits for builds started by the trigger. Cannot be combined with `runtime_environment.cpu`/`runtime_environment.memory` on this trigger or on the pipeline spec. (see [below for nested schema](#nestedblock--spec--trigger--resources))
 - `runtime_environment` (Block List) The runtime environment for the trigger. (see [below for nested schema](#nestedblock--spec--trigger--runtime_environment))
 - `type` (String) The type of the trigger (default: `git`; see notes above).
 - `variables` (Map of String) Trigger variables.
@@ -320,6 +377,33 @@ Optional:
 - `no_cache` (Boolean) If true, docker layer cache is disabled
 - `no_cf_cache` (Boolean) If true, extra Codefresh caching is disabled.
 - `reset_volume` (Boolean) If true, all files on volume will be deleted before each execution.
+
+
+<a id="nestedblock--spec--trigger--resources"></a>
+### Nested Schema for `spec.trigger.resources`
+
+Optional:
+
+- `limits` (Block List, Max: 1) The maximum amount of CPU and memory the build is allowed to use. (see [below for nested schema](#nestedblock--spec--trigger--resources--limits))
+- `requests` (Block List, Max: 1) The minimum amount of CPU and memory requested for the build. (see [below for nested schema](#nestedblock--spec--trigger--resources--requests))
+
+<a id="nestedblock--spec--trigger--resources--limits"></a>
+### Nested Schema for `spec.trigger.resources.limits`
+
+Optional:
+
+- `cpu` (String) CPU quantity in Kubernetes format, e.g. `1`, `0.5` or `500m`.
+- `memory` (String) Memory quantity in Kubernetes format, e.g. `512Mi` or `2Gi` (one of the `Ki`, `Mi`, `Gi` units is required).
+
+
+<a id="nestedblock--spec--trigger--resources--requests"></a>
+### Nested Schema for `spec.trigger.resources.requests`
+
+Optional:
+
+- `cpu` (String) CPU quantity in Kubernetes format, e.g. `1`, `0.5` or `500m`.
+- `memory` (String) Memory quantity in Kubernetes format, e.g. `512Mi` or `2Gi` (one of the `Ki`, `Mi`, `Gi` units is required).
+
 
 
 <a id="nestedblock--spec--trigger--runtime_environment"></a>
